@@ -1913,3 +1913,9 @@ T:	git https://git.u-boot-project.org/u-boot/u-boot.git
 F:	configs/tools-only_defconfig
 F:	*
 F:	*/
+
+XNU
+M:	Florent Revest <revest@google.com>
+S:	Maintained
+F:	cmd/bootxnu.c
+F:	include/xnu.h

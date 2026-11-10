@@ -524,7 +524,7 @@ cmd_acpi_c_asl=         \
 
 $(obj)/dsdt_generated.c:    $(src)/dsdt.asl
 	$(call cmd,acpi_c_asl)
-	$(Q)sed -i -e "s,dsdt_generated_aml_code,AmlCode," $@
+	$(Q)sed -i tmp -e "s,dsdt_generated_aml_code,AmlCode," $@
 
 # Bzip2
 # ---------------------------------------------------------------------------
