@@ -3,12 +3,20 @@
  * Copyright (c) 2020 Google LLC
  */
 
-#include <common.h>
+// #include <common.h>
+#include <command.h>
+#include <env.h>
+#include <vsprintf.h>
+#include <linux/string.h>
+#include <asm/system.h>
 #include <cpu_func.h>
 #include <xnu.h>
 
 #define XNU_LOAD_OFFSET  0x4000
 #define XNU_LOAD_ADDR CONFIG_SYS_LOAD_ADDR + XNU_LOAD_OFFSET
+
+#define CONFIG_SYS_SDRAM_SIZE		0x300000000
+
 
 /*
  * Returns the length of an Apple Flattened Device Tree pointed to by afdt
@@ -98,7 +106,8 @@ static struct mach_o_load_info load_mach_o_image(void *mach_o_image)
 /*
  * Interpreter command to boot XNU from a memory image.
  */
-int do_bootxnu(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+int do_bootxnu(struct cmd_tbl *cmdtp, int flag, int argc, char *const argv[])
+// int do_bootxnu(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
 	void *kernel_image_addr, *fdt_image_addr;
 	struct xnu_boot_arguments *boot_args;
