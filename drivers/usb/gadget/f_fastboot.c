@@ -406,7 +406,13 @@ static int fastboot_tx_write(const char *buffer, unsigned int buffer_size)
 	memcpy(in_req->buf, buffer, buffer_size);
 	in_req->length = buffer_size;
 
-	usb_ep_dequeue(fastboot_func->in_ep, in_req);
+	/*
+	 * Only a response still in flight is taken back. One that is not (any that completed, and always from its own
+	 * completion) made DWC3 print an error for every response; "oem console" sent that error as its next line, which
+	 * completed with another, indefinitely, and the gadget stopped answering.
+	 */
+	if (in_req->status == -EINPROGRESS)
+		usb_ep_dequeue(fastboot_func->in_ep, in_req);
 
 	ret = usb_ep_queue(fastboot_func->in_ep, in_req, 0);
 	if (ret)

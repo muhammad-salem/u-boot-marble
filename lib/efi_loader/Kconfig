@@ -557,6 +557,13 @@ config EFI_ESRT
 	help
 	  Enabling this option creates the ESRT UEFI system table.
 
+config EFI_HAKIOS_USB_DEVICE
+	bool "HakiOS EFI USB device protocol"
+	depends on USB_GADGET && DM_USB_GADGET
+	help
+	  Provide the HakiOS USB transport on U-Boot's generic gadget stack.
+	  Enable it for boards with a working USB device controller driver.
+
 config EFI_ECPT
 	bool "Enable the UEFI ECPT generation"
 	default y

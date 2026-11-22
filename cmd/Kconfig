@@ -474,6 +474,14 @@ config BOOTM_VXWORKS
 	help
 	  Support booting VxWorks images via the bootm command.
 
+config CMD_HAKIOS
+	bool "hakios: start the HakiOS loader from memory"
+	depends on CMD_BOOTEFI && LMB
+	help
+	  Take the HakiOS loader (loader.efi) and its XNUP payload from the
+	  ramdisk the previous bootloader loaded, or from anywhere in RAM, put
+	  the payload where the loader looks for it and start the loader.
+
 config CMD_BOOTEFI
 	bool "bootefi"
 	depends on EFI_LOADER
