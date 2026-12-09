@@ -1261,6 +1261,58 @@ int ufshcd_query_attr_retry(struct ufs_hba *hba, enum query_opcode opcode,
 	return ret;
 }
 
+static int ufs_query_boot_lun(enum query_opcode opcode, u32 *boot_lun)
+{
+	struct udevice *dev;
+	struct ufs_hba *hba;
+	int ret;
+
+	ret = uclass_get_device(UCLASS_UFS, 0, &dev);
+	if (ret)
+		return ret;
+
+	hba = dev_get_uclass_priv(dev);
+
+	return ufshcd_query_attr_retry(hba, opcode, QUERY_ATTR_IDN_BOOT_LU_EN,
+				       0, 0, boot_lun);
+}
+
+int ufs_get_boot_lun(unsigned int *boot_lun)
+{
+	u32 value;
+	int ret;
+
+	if (!boot_lun)
+		return -EINVAL;
+
+	ret = ufs_query_boot_lun(UPIU_QUERY_OPCODE_READ_ATTR, &value);
+	if (ret)
+		return ret;
+
+	*boot_lun = value;
+	return 0;
+}
+
+int ufs_set_boot_lun(unsigned int boot_lun)
+{
+	u32 value;
+	int ret;
+
+	if (boot_lun > 2)
+		return -EINVAL;
+
+	value = boot_lun;
+	ret = ufs_query_boot_lun(UPIU_QUERY_OPCODE_WRITE_ATTR, &value);
+	if (ret)
+		return ret;
+
+	ret = ufs_query_boot_lun(UPIU_QUERY_OPCODE_READ_ATTR, &value);
+	if (ret)
+		return ret;
+
+	return value == boot_lun ? 0 : -EIO;
+}
+
 static int __ufshcd_query_descriptor(struct ufs_hba *hba,
 				     enum query_opcode opcode,
 				     enum desc_idn idn, u8 index, u8 selector,

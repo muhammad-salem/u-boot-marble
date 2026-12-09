@@ -209,6 +209,12 @@ int do_bootz(struct cmd_tbl *cmdtp, int flag, int argc,
 int do_booti(struct cmd_tbl *cmdtp, int flag, int argc,
 	     char *const argv[]);
 
+int do_bootxnu(struct cmd_tbl *cmdtp, int flag, int argc,
+	     char *const argv[]);
+
+int do_set_active_ab(struct cmd_tbl *cmdtp, int flag, int argc,
+	     char *const argv[]);
+
 int do_zboot_parent(struct cmd_tbl *cmdtp, int flag, int argc,
 		    char *const argv[], int *repeatable);
 

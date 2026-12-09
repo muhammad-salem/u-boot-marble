@@ -1097,8 +1097,28 @@ static int __dwc3_gadget_ep_queue(struct dwc3_ep *dep, struct dwc3_request *req)
 			dev_dbg(dwc->dev, "%s: failed to kick transfers\n",
 					dep->name);
 		}
+		return 0;
 	}
 
+	/*
+	 * 5. Bulk and interrupt endpoints start at once, as Linux's dwc3
+	 * does now, instead of on the XferNotReady that the host's next
+	 * token brings: a request queued after that event had been taken
+	 * (or with BUSY left over from the transfer before) waited for one
+	 * that never came, leaving a bulk receive stalled indefinitely.
+	 */
+	if (!usb_endpoint_xfer_isoc(dep->endpoint.desc)) {
+		if ((dep->flags & DWC3_EP_BUSY) && list_empty(&dep->req_queued)) {
+			/* nothing of the gadget's is with the hardware */
+			dwc3_stop_active_transfer(dwc, dep->number, true);
+			dep->flags &= ~DWC3_EP_BUSY;
+		}
+		ret = __dwc3_gadget_kick_transfer(dep, 0, true);
+		if (ret && ret != -EBUSY)
+			dev_dbg(dwc->dev, "%s: failed to kick transfers\n",
+					dep->name);
+		return ret == -EBUSY ? 0 : ret;
+	}
 	return 0;
 }
 
@@ -1214,6 +1234,34 @@ int __dwc3_gadget_ep_set_halt(struct dwc3_ep *dep, int value, int protocol)
 		else
 			dep->flags |= DWC3_EP_STALL;
 	} else {
+		bool restart = false;
+
+		/*
+		 * A transfer the hardware has started ends before the stall
+		 * is cleared, and starts again after, as Linux does: a
+		 * ClearStall under a started transfer resets the sequence
+		 * number of a TRB in use, and the endpoint took no more data.
+		 * WinUSB clears the halt of a pipe it opens, at any time,
+		 * often with the gadget's next receive already queued.
+		 */
+		if (dep->flags & DWC3_EP_BUSY) {
+			struct dwc3_request *req;
+
+			dwc3_stop_active_transfer(dwc, dep->number, true);
+			/* back in front of the requests not yet started, in their order */
+			while (!list_empty(&dep->req_queued)) {
+				req = list_last_entry(&dep->req_queued,
+						      struct dwc3_request, list);
+				req->queued = false;
+				req->trb = NULL;
+				req->request.actual = 0;
+				list_move(&req->list, &dep->request_list);
+			}
+			dep->busy_slot = 0;
+			dep->free_slot = 0;
+			restart = true;
+		}
+
 		ret = dwc3_send_gadget_ep_cmd(dwc, dep->number,
 			DWC3_DEPCMD_CLEARSTALL, &params);
 		if (ret)
@@ -1221,6 +1269,9 @@ int __dwc3_gadget_ep_set_halt(struct dwc3_ep *dep, int value, int protocol)
 					dep->name);
 		else
 			dep->flags &= ~(DWC3_EP_STALL | DWC3_EP_WEDGE);
+
+		if (restart && !list_empty(&dep->request_list))
+			__dwc3_gadget_kick_transfer(dep, 0, true);
 	}
 
 	return ret;
@@ -1900,6 +1951,11 @@ static void dwc3_endpoint_transfer_complete(struct dwc3 *dwc,
 	clean_busy = dwc3_cleanup_done_reqs(dwc, dep, event, status);
 	if (clean_busy)
 		dep->flags &= ~DWC3_EP_BUSY;
+
+	/* the next request, queued while this one ran, starts now too (see __dwc3_gadget_ep_queue()) */
+	if (clean_busy && !usb_endpoint_xfer_isoc(dep->endpoint.desc) &&
+	    !list_empty(&dep->request_list))
+		__dwc3_gadget_kick_transfer(dep, 0, true);
 
 	/*
 	 * WORKAROUND: This is the 2nd half of U1/U2 -> U0 workaround.

@@ -474,6 +474,14 @@ config BOOTM_VXWORKS
 	help
 	  Support booting VxWorks images via the bootm command.
 
+config CMD_HAKIOS
+	bool "hakios: start the HakiOS loader from memory"
+	depends on CMD_BOOTEFI && LMB
+	help
+	  Take the HakiOS loader (loader.efi) and its XNUP payload from the
+	  ramdisk the previous bootloader loaded, or from anywhere in RAM, put
+	  the payload where the loader looks for it and start the loader.
+
 config CMD_BOOTEFI
 	bool "bootefi"
 	depends on EFI_LOADER
@@ -569,6 +577,20 @@ config CMD_ELF_FDT_SETUP
 	  Do FDT setup in bootelf command optionally by param -d, which
 	  allows to bring additional system info (e.g. /memory node) to
 	  the Operating System or application.
+
+config CMD_BOOTXNU
+	bool "bootxnu"
+	help
+	  XNU image loading support. Allows one to load a Mach-O executable
+	  stored into memory along with an Apple Flattened Device Tree.
+
+config CMD_SET_ACTIVE_AB
+	bool "set_active_ab"
+	depends on UFS
+	help
+	  Switch the Qualcomm active A/B slot in GPT metadata and the UFS
+	  boot logical unit.
+	  <a|b> - set active boot slot.
 
 config CMD_FDT
 	bool "Flattened Device Tree utility commands"
