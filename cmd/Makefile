@@ -40,6 +40,7 @@ obj-$(CONFIG_CMD_HAKIOS) += hakios.o hakios_sum.o
 obj-$(CONFIG_CMD_BOOTMENU) += bootmenu.o
 obj-$(CONFIG_CMD_BOOTSTAGE) += bootstage.o
 obj-$(CONFIG_CMD_BOOTXNU) += bootxnu.o
+obj-$(CONFIG_CMD_SET_ACTIVE_AB) += set_active_ab.o
 obj-$(CONFIG_CMD_BOOTZ) += bootz.o
 obj-$(CONFIG_CMD_BOOTI) += booti.o
 obj-$(CONFIG_CMD_BTRFS) += btrfs.o

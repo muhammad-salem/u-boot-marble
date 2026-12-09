@@ -584,6 +584,14 @@ config CMD_BOOTXNU
 	  XNU image loading support. Allows one to load a Mach-O executable
 	  stored into memory along with an Apple Flattened Device Tree.
 
+config CMD_SET_ACTIVE_AB
+	bool "set_active_ab"
+	depends on UFS
+	help
+	  Switch the Qualcomm active A/B slot in GPT metadata and the UFS
+	  boot logical unit.
+	  <a|b> - set active boot slot.
+
 config CMD_FDT
 	bool "Flattened Device Tree utility commands"
 	default y
